@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PIG CASINO: SUPREME ENGINE V11.0</title>
+    <style>
+        :root {
+            --p-pink: #ff007f;
+            --p-cyan: #00eaff;
+            --p-green: #39ff14;
+            --gold: #ffcc00;
+            --bg: #000;
+            --danger: #ff0000;
+        }
+
+        body {
+            margin: 0; background: var(--bg); color: white;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden; user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- SUPREME HEADER --- */
+        .header {
+            position: fixed; top: 0; width: 100%; height: 85px;
+            background: rgba(0,0,0,0.9); border-bottom: 2px solid var(--p-pink);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 20px; box-sizing: border-box; z-index: 10000;
+        }
+        .bal-wrap { display: flex; align-items: center; gap: 10px; }
+        .pig-head { font-size: 35px; filter: drop-shadow(0 0 10px var(--p-pink)); }
+        .bal-val { font-size: 32px; font-weight: 900; color: var(--p-pink); }
+        .engine-status { font-size: 10px; color: var(--p-green); text-align: right; }
+
+        /* --- NAVIGATION (SCROLLABLE) --- */
+        .nav-bar {
+            display: flex; gap: 12px; padding: 100px 15px 15px;
+            overflow-x: auto; scrollbar-width: none; background: #000;
+        }
+        .nav-bar::-webkit-scrollbar { display: none; }
+        .nav-item {
+            min-width: 110px; padding: 15px; background: #151515; border-radius: 18px;
+            text-align: center; border: 1px solid #333; font-size: 14px; color: #aaa;
+            transition: 0.3s; cursor: pointer;
+        }
+        .nav-item.active {
+            background: linear-gradient(45deg, var(--p-pink), #800040);
+            border-color: white; color: white; transform: scale(1.05);
+            box-shadow: 0 0 15px var(--p-pink);
+        }
+
+        /* --- MAIN STAGE --- */
+        .stage { padding: 15px; padding-bottom: 120px; }
+        .view { display: none; }
+        .view-active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- DASHBOARD (THE PIG) --- */
+        .pig-card {
+            background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+            padding: 40px 20px; border-radius: 40px; text-align: center;
+            border: 2px solid #222; position: relative;
+        }
+        .main-pig-coin {
+            font-size: 180px; margin: 20px 0; cursor: pointer;
+            display: inline-block; transition: 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 0 25px var(--p-pink));
+        }
+        .main-pig-coin:active { transform: scale(0.8); }
+
+        /* --- GAME SCREENS --- */
+        .screen {
+            background: #080808; border-radius: 30px; border: 2px solid #1a1a1a;
+            margin-bottom: 20px; min-height: 260px; position: relative;
+            overflow: hidden; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+
+        /* COIN ANIMATION ENGINE */
+        .floating-gold {
+            position: absolute; pointer-events: none; font-size: 24px;
+            animation: coinFly 0.8s ease-out forwards; z-index: 1000;
+        }
+        @keyframes coinFly {
+            0% { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--x), var(--y)) rotate(360deg) scale(0.5); opacity: 0; }
+        }
+
+        /* SLOTS NO-SHAKE ENGINE */
+        .slot-reels { display: flex; gap: 15px; }
+        .reel-unit {
+            width: 80px; height: 110px; background: #111; border-radius: 12px;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; font-size: 55px; border: 1px solid #333;
+            overflow: hidden;
+        }
+        .reel-anim { animation: roll 0.12s infinite linear; filter: blur(10px); }
+        @keyframes roll { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+
+        /* PLINKO SUPREME */
+        .plinko-box { width: 100%; height: 350px; position: relative; }
+        .peg { position: absolute; width: 6px; height: 6px; background: #555; border-radius: 50%; box-shadow: 0 0 5px white; }
+        .ball { position: absolute; width: 14px; height: 14px; background: var(--p-cyan); border-radius: 50%; box-shadow: 0 0 15px var(--p-cyan); z-index: 10; }
+        .multiplier-bar { display: flex; width: 100%; position: absolute; bottom: 0; }
+        .m-slot { flex: 1; height: 30px; font-size: 10px; text-align: center; line-height: 30px; border: 1px solid #000; font-weight: bold; }
+
+        /* MINES PRO */
+        .m-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 10px; }
+        .m-tile { width: 55px; height: 55px; background: #1a1a1a; border-radius: 12px; border: 1px solid #333; display: flex; align-items: center; justify-content: center; font-size: 25px; transition: 0.2s; }
+        .m-tile.found { background: var(--p-green); border-color: white; box-shadow: 0 0 10px var(--p-green); }
+        .m-tile.boom { background: var(--danger); border-color: white; box-shadow: 0 0 10px var(--danger); }
+
+        /* UI BUTTONS */
+        .bet-box { width: 100%; padding: 20px; background: #111; border: 2px solid #333; border-radius: 20px; color: var(--gold); text-align: center; font-size: 32px; margin-bottom: 15px; font-weight: 900; box-sizing: border-box; outline: none; }
+        .main-btn { width: 100%; padding: 22px; border-radius: 25px; border: none; background: linear-gradient(180deg, var(--p-pink), #a00040); color: white; font-weight: 900; font-size: 24px; text-transform: uppercase; box-shadow: 0 8px 0 #600020; cursor: pointer; }
+        .main-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #600020; }
+
+        /* TROLL OVERLAY */
+        #troll-view {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.98); z-index: 1000000; display: none;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .troll-box {
+            background: var(--danger); padding: 40px 20px; border: 8px solid white;
+            border-radius: 50px; width: 85%; animation: vibrate 0.1s infinite;
+        }
+        @keyframes vibrate { 0% { transform: rotate(1deg); } 100% { transform: rotate(-1deg); } }
+
+    </style>
+</head>
+<body onclick="shootCoins(event)">
+
+<div id="troll-view">
+    <div class="troll-box">
+        <h1 style="font-size: 40px; margin: 0;">❌ PAYMENT FAILED</h1>
+        <p style="font-size: 22px; font-weight: bold; color: yellow; margin: 25px 0; line-height: 1.5;">
+            SIR MAI ANIRBAN PIG HU MAI PAPRI KA MUT PITA HUN AAP PLEASE IS NUMBER PER CALL KAREN YAH MERA GAY DOST HAI YAH ROJ MERI GAND MAARTA HAI YA APKO PAISA DEGA
+        </p>
+        <div style="background: white; color: black; font-size: 28px; padding: 12px; font-weight: bold; border-radius: 15px;">
+            CALL: +91 96419 41016
+        </div>
+    </div>
+</div>
+
+<div class="header">
+    <div class="bal-wrap">
+        <span class="pig-head">🐷</span>
+        <span class="bal-val" id="top-bal">0</span>
+    </div>
+    <div class="engine-status">V11.0 SUPREME<br><span style="color:var(--p-cyan)">ENGINE: STABLE</span></div>
+</div>
+
+<nav class="nav-bar">
+    <div class="nav-item active" onclick="tab('dash')">🏠 HOME</div>
+    <div class="nav-item" onclick="tab('mine')">⛏️ MINE</div>
+    <div class="nav-item" onclick="tab('slots')">🎰 SLOTS</div>
+    <div class="nav-item" onclick="tab('mines')">💣 MINES</div>
+    <div class="nav-item" onclick="tab('plinko')">🔮 PLINKO</div>
+    <div class="nav-item" onclick="tab('aviator')">🚀 AVIATOR</div>
+</nav>
+
+<div class="stage">
+
+    <div class="view view-active" id="v-dash">
+        <div class="pig-card">
+            <div class="main-pig-coin" id="big-pig" onclick="clickMine(event)">🐷</div>
+            <div style="font-size: 45px; font-weight: 900; color: white; margin-bottom: 20px;" id="dash-bal">0</div>
+            <button class="main-btn" style="background:var(--danger); width: 85%;" onclick="openWithdraw()">WITHDRAW NOW</button>
+        </div>
+    </div>
+
+    <div class="view" id="v-mine">
+        <div class="screen">
+            <div style="font-size: 140px; filter: hue-rotate(45deg);" onclick="clickMine(event)">🐷</div>
+            <p style="color: var(--p-cyan); font-weight: bold;">TAP THE PIG TO MINE</p>
+            <p style="font-size: 14px; color: #666;">Each tap generates +100 Gold</p>
+        </div>
+    </div>
+
+    <div class="view" id="v-slots">
+        <div class="screen">
+            <div class="slot-reels">
+                <div class="reel-unit" id="r1">💎</div>
+                <div class="reel-unit" id="r2">🐷</div>
+                <div class="reel-unit" id="r3">💎</div>
+            </div>
+        </div>
+        <input type="number" id="bet-slots" class="bet-box" value="100">
+        <button class="main-btn" onclick="spinSlots()">SPIN WHEEL</button>
+    </div>
+
+    <div class="view" id="v-mines">
+        <div class="screen" style="height: auto; padding: 15px;">
+            <div id="mine-mult" style="font-size: 22px; color: var(--gold); margin-bottom: 10px;">MULT: 1.00x</div>
+            <div class="m-grid" id="mine-grid"></div>
+        </div>
+        <input type="number" id="bet-mines" class="bet-box" value="100">
+        <button class="main-btn" id="mine-action" onclick="handleMines()">START MINES</button>
+    </div>
+
+    <div class="view" id="v-plinko">
+        <div class="screen" style="height: 400px; padding: 0;">
+            <div class="plinko-box" id="plinko-area">
+                <div class="multiplier-bar" id="plinko-multipliers"></div>
+            </div>
+        </div>
+        <input type="number" id="bet-plinko" class="bet-box" value="100" style="margin-top: 15px;">
+        <button class="main-btn" onclick="dropPlinko()">DROP BALL</button>
+    </div>
+
+    <div class="view" id="v-aviator">
+        <div class="screen">
+            <div id="aviator-val" style="font-size: 90px; color: var(--p-green); font-weight: 900;">1.00x</div>
+        </div>
+        <input type="number" id="bet-aviator" class="bet-box" value="100">
+        <button class="main-btn" id="aviator-btn" onclick="startAviator()">BET AVIATOR</button>
+    </div>
+
+</div>
+
+<script>
+    let bal = parseInt(localStorage.getItem('supreme_bal')) || 10000;
+    const aCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function beep(f, t, d, v=0.08) {
+        const o = aCtx.createOscillator(); const g = aCtx.createGain();
+        o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, aCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, aCtx.currentTime + d);
+        o.connect(g); g.connect(aCtx.destination); o.start(); o.stop(aCtx.currentTime + d);
+    }
+
+    function sync() {
+        document.getElementById('top-bal').innerText = bal.toLocaleString();
+        document.getElementById('dash-bal').innerText = bal.toLocaleString();
+        localStorage.setItem('supreme_bal', bal);
+    }
+
+    function shootCoins(e) {
+        for(let i=0; i<6; i++) {
+            const c = document.createElement('div');
+            c.className = 'floating-gold'; c.innerText = '💰';
+            c.style.setProperty('--x', (Math.random()-0.5)*300+'px');
+            c.style.setProperty('--y', -Math.random()*400+'px');
+            c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px';
+            document.body.appendChild(c);
+            setTimeout(() => c.remove(), 800);
+        }
+    }
+
+    function tab(id) {
+        beep(600, 'sine', 0.1);
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('view-active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('v-' + id).classList.add('view-active');
+        event.currentTarget.classList.add('active');
+        if(id === 'plinko') setupPlinko();
+    }
+
+    function clickMine(e) {
+        bal += 100; sync(); beep(900, 'square', 0.05);
+        const p = e.target; p.style.transform = 'scale(0.8) rotate(5deg)';
+        setTimeout(() => p.style.transform = 'scale(1)', 50);
+    }
+
+    function spinSlots() {
+        let b = parseInt(document.getElementById('bet-slots').value);
+        if(b > bal) return; bal -= b; sync();
+        const r = [document.getElementById('r1'), document.getElementById('r2'), document.getElementById('r3')];
+        r.forEach(el => el.classList.add('reel-anim'));
+        let sfx = setInterval(() => beep(200, 'sawtooth', 0.05), 100);
+        setTimeout(() => {
+            clearInterval(sfx);
+            r.forEach(el => el.classList.remove('reel-anim'));
+            const symbols = ['🐷','💎','🍒','👑','🔔','🔥'];
+            const res = [symbols[Math.floor(Math.random()*6)], symbols[Math.floor(Math.random()*6)], symbols[Math.floor(Math.random()*6)]];
+            r.forEach((el, i) => el.innerText = res[i]);
+            if(res[0] === res[1] && res[1] === res[2]) { bal += b*40; beep(1500, 'sine', 0.8); alert("JACKPOT 40X!"); }
+            else if(res[0] === res[1] || res[1] === res[2]) { bal += b*2; beep(1100, 'sine', 0.3); }
+            sync();
+        }, 1800);
+    }
+
+    let mAct = false, mData = [], mMult = 1.0;
+    function handleMines() {
+        let b = parseInt(document.getElementById('bet-mines').value);
+        if(!mAct) {
+            if(b > bal) return; bal -= b; sync();
+            mAct = true; mMult = 1.0; mData = Array(25).fill(0).map(() => Math.random() < 0.15 ? 1 : 0);
+            const g = document.getElementById('mine-grid'); g.innerHTML = '';
+            for(let i=0; i<25; i++) {
+                let t = document.createElement('div'); t.className = 'm-tile';
+                t.onclick = () => {
+                    if(!mAct || t.innerText !== '') return;
+                    if(mData[i] === 1) { t.innerText = '💣'; t.classList.add('boom'); beep(100, 'sawtooth', 0.5); alert("BOOM!"); resetMines(); }
+                    else { t.innerText = '💎'; t.classList.add('found'); mMult += 0.8; document.getElementById('mine-mult').innerText = `MULT: ${mMult.toFixed(2)}x`; beep(1300, 'sine', 0.1); }
+                };
+                g.appendChild(t);
+            }
+            document.getElementById('mine-action').innerText = "CASH OUT";
+        } else { bal += Math.floor(b * mMult); resetMines(); sync(); }
+    }
+    function resetMines() { mAct = false; document.getElementById('mine-action').innerText = "START MINES"; document.getElementById('mine-mult').innerText = "MULT: 1.00x"; }
+
+    const pM = [1000, 50, 10, 5, 1, 0.2, 0.2, 1, 5, 10, 50, 1000];
+    function setupPlinko() {
+        const area = document.getElementById('plinko-area');
+        area.querySelectorAll('.peg').forEach(p => p.remove());
+        for(let r=0; r<10; r++) {
+            for(let c=0; c<=r; c++) {
+                let p = document.createElement('div'); p.className = 'peg';
+                p.style.top = (40 + r*32) + 'px'; p.style.left = `calc(50% + ${(c - r/2)*32}px)`;
+                area.appendChild(p);
+            }
+        }
+        const mRow = document.getElementById('plinko-multipliers'); mRow.innerHTML = '';
+        pM.forEach(m => { let d = document.createElement('div'); d.className = 'm-slot'; d.style.background = m>=10?'#600':'#222'; d.innerText = m+'x'; mRow.appendChild(d); });
+    }
+    function dropPlinko() {
+        let b = parseInt(document.getElementById('bet-plinko').value);
+        if(b > bal) return; bal -= b; sync();
+        let ball = document.createElement('div'); ball.className = 'ball';
+        document.getElementById('plinko-area').appendChild(ball);
+        let x = 50, y = 20;
+        let pIv = setInterval(() => {
+            y += 6; x += (Math.random()-0.5)*10; ball.style.top = y+'px'; ball.style.left = `calc(${x}%)`;
+            beep(750, 'sine', 0.02);
+            if(y > 345) {
+                clearInterval(pIv); ball.remove();
+                let idx = Math.floor((x/100)*pM.length); idx = Math.max(0, Math.min(idx, pM.length-1));
+                bal += Math.floor(b * pM[idx]); sync(); beep(1200, 'sine', 0.3);
+            }
+        }, 40);
+    }
+
+    let aOn = false, aM = 1.0;
+    function startAviator() {
+        let b = parseInt(document.getElementById('bet-aviator').value);
+        if(!aOn) {
+            if(b > bal) return; bal -= b; sync();
+            aOn = true; aM = 1.0; document.getElementById('aviator-btn').innerText = "CASH OUT";
+            let aIv = setInterval(() => {
+                if(!aOn) { clearInterval(aIv); return; }
+                aM += 0.08; document.getElementById('aviator-val').innerText = aM.toFixed(2) + 'x';
+                if(Math.random() < 0.03) { clearInterval(aIv); aOn = false; document.getElementById('aviator-val').innerText = "CRASHED"; document.getElementById('aviator-btn').innerText = "BET AVIATOR"; beep(150, 'sawtooth', 0.6); }
+            }, 100);
+        } else { bal += Math.floor(b * aM); aOn = false; document.getElementById('aviator-btn').innerText = "BET AVIATOR"; sync(); beep(1400, 'sine', 0.4); }
+    }
+
+    function openWithdraw() { document.getElementById('troll-view').style.display = 'flex'; beep(60, 'sawtooth', 2, 0.4); }
+
+    sync();
+</script>
+</body>
+</html>
